@@ -1,0 +1,136 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// A Curriculum is either the fixed master TEMPLATE (the 40-hour GenAI &
+// Agentic AI table of contents) or an ENGAGEMENT: a specific, customizable
+// delivery of that content to a client/college, cloned from a template.
+enum CurriculumKind {
+  TEMPLATE
+  ENGAGEMENT
+}
+
+enum EngagementType {
+  CORPORATE
+  ACADEMIC
+}
+
+model Curriculum {
+  id               String         @id @default(cuid())
+  kind             CurriculumKind
+  name             String
+  clientName       String?
+  engagementType   EngagementType?
+  startDate        DateTime?
+  endDate          DateTime?
+  hoursPerDay      Int             @default(8)
+  notes            String?
+  sourceTemplateId String?
+  sourceTemplate   Curriculum?     @relation("TemplateClones", fields: [sourceTemplateId], references: [id], onDelete: SetNull)
+  clones           Curriculum[]    @relation("TemplateClones")
+  days             Day[]
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+}
+
+model Day {
+  id           String       @id @default(cuid())
+  curriculumId String
+  curriculum   Curriculum   @relation(fields: [curriculumId], references: [id], onDelete: Cascade)
+  dayNumber    Int
+  title        String
+  objective    String?
+  topics       Topic[]
+  labs         Lab[]
+  assignments  Assignment[]
+  quiz         Quiz?
+
+  @@unique([curriculumId, dayNumber])
+}
+
+model Topic {
+  id         String     @id @default(cuid())
+  dayId      String
+  day        Day        @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  order      Int
+  title      String
+  subtopics  Subtopic[]
+}
+
+model Subtopic {
+  id       String  @id @default(cuid())
+  topicId  String
+  topic    Topic   @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  order    Int
+  title    String
+  details  String?
+  covered  Boolean @default(false)
+}
+
+model Lab {
+  id          String  @id @default(cuid())
+  dayId       String
+  day         Day     @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  order       Int
+  title       String
+  description String?
+  tools       String?
+  covered     Boolean @default(false)
+}
+
+model Assignment {
+  id          String  @id @default(cuid())
+  dayId       String
+  day         Day     @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  order       Int
+  title       String
+  description String?
+  deliverable String?
+}
+
+model Quiz {
+  id             String  @id @default(cuid())
+  dayId          String  @unique
+  day            Day     @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  mcqCount       Int     @default(0)
+  topicsCovered  String?
+}
+
+// Polymorphic attachments (downloadable PPT/PDF/doc/code files) and code
+// snippets. entityType is one of "CURRICULUM" | "DAY" | "TOPIC" | "SUBTOPIC" | "LAB" | "ASSIGNMENT".
+model Attachment {
+  id          String   @id @default(cuid())
+  entityType  String
+  entityId    String
+  filename    String
+  storedPath  String
+  mimeType    String?
+  size        Int?
+  description String?
+  createdAt   DateTime @default(now())
+
+  @@index([entityType, entityId])
+}
+
+model CodeSnippet {
+  id          String   @id @default(cuid())
+  entityType  String
+  entityId    String
+  title       String
+  language    String?
+  code        String
+  description String?
+  createdAt   DateTime @default(now())
+
+  @@index([entityType, entityId])
+}
