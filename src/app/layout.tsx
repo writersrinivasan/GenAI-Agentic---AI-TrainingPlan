@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { Geist, Geist_Mono } from "next/font/google";
 import { NavLinks } from "@/components/NavLinks";
 import { Logo } from "@/components/Logo";
 import { logout } from "@/app/login/actions";
+import { sha256Hex, SESSION_COOKIE } from "@/lib/auth";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -21,11 +23,20 @@ export const metadata: Metadata = {
   description: "Curriculum, content library, and day-planner for delivering GenAI & Agentic AI training.",
 };
 
-export default function RootLayout({
+async function getAuthState(): Promise<{ authRequired: boolean; authed: boolean }> {
+  const password = process.env.APP_PASSWORD;
+  if (!password) return { authRequired: false, authed: true };
+  const cookieStore = await cookies();
+  const cookie = cookieStore.get(SESSION_COOKIE)?.value;
+  return { authRequired: true, authed: cookie === (await sha256Hex(password)) };
+}
+
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const { authRequired, authed } = await getAuthState();
   return (
     <html
       lang="en"
@@ -43,8 +54,8 @@ export default function RootLayout({
               </span>
             </Link>
             <div className="flex items-center gap-3">
-              <NavLinks />
-              {!!process.env.APP_PASSWORD && (
+              {authed && <NavLinks />}
+              {authRequired && authed && (
                 <form action={logout}>
                   <button className="text-sm text-ink-soft hover:text-primary transition-colors">Sign out</button>
                 </form>
