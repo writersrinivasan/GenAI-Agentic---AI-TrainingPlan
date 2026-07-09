@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
 import { NavLinks } from "@/components/NavLinks";
 import { Logo } from "@/components/Logo";
+import { logout } from "@/app/login/actions";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -41,7 +42,14 @@ export default function RootLayout({
                 <span className="block text-xs text-ink-soft leading-tight">Agentic AI Training Console</span>
               </span>
             </Link>
-            <NavLinks />
+            <div className="flex items-center gap-3">
+              <NavLinks />
+              {!!process.env.APP_PASSWORD && (
+                <form action={logout}>
+                  <button className="text-sm text-ink-soft hover:text-primary transition-colors">Sign out</button>
+                </form>
+              )}
+            </div>
           </div>
         </header>
         <main className="flex-1 mx-auto w-full max-w-6xl px-6 py-8">{children}</main>

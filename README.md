@@ -1,36 +1,42 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SR's GenAI Studio
 
-## Getting Started
+Curriculum management console for GenAI & Agentic AI training delivery: a fixed 40-hour master template, cloned into customizable corporate/academic engagements, with a day-by-day planner, a cross-cutting concepts reference library, file attachments, and code snippets.
 
-First, run the development server:
+## Local development
+
+Requires a Postgres database (any provider — [Neon](https://neon.tech) has a free tier that works well).
 
 ```bash
+npm install
+cp .env.example .env   # fill in DATABASE_URL at minimum
+npx prisma migrate deploy
+npx prisma db seed
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Without `BLOB_READ_WRITE_TOKEN` set, file uploads fall back to local disk (`./storage/uploads`) — fine for local dev, but that storage does not persist on Vercel. Without `APP_PASSWORD` set, the app has no login gate.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Deploying to Vercel
 
-## Learn More
+1. **Database** — create a Postgres database (Neon, Vercel Postgres, or Supabase all work). Copy its connection string.
+2. **File storage** — in the Vercel project's Storage tab, create a Blob store and connect it to the project. This sets `BLOB_READ_WRITE_TOKEN` automatically.
+3. **Env vars** — in the Vercel project's Environment Variables settings, set:
+   - `DATABASE_URL` — from step 1
+   - `APP_PASSWORD` — a shared password for the app (see [src/middleware.ts](src/middleware.ts); leave unset to disable the login gate)
+4. **Deploy** — connect the GitHub repo to a new Vercel project (or `vercel --prod`). The build runs `prisma generate` automatically via the `postinstall` script.
+5. **Migrate + seed the production database once**, from your machine, pointed at the production `DATABASE_URL`:
+   ```bash
+   DATABASE_URL="<production connection string>" npx prisma migrate deploy
+   DATABASE_URL="<production connection string>" npx prisma db seed
+   ```
 
-To learn more about Next.js, take a look at the following resources:
+After that, `git push` to `main` auto-deploys. Schema changes: edit `prisma/schema.prisma`, run `npx prisma migrate dev --name <description>` locally to generate a migration, commit it, then run `prisma migrate deploy` against production (steps 5 above) after the deploy picks up the new code.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Architecture notes
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Database**: Postgres via Prisma (`@prisma/adapter-pg`). One `Curriculum` table serves both the master `TEMPLATE` and cloned `ENGAGEMENT` rows — see [prisma/schema.prisma](prisma/schema.prisma).
+- **Content source of truth**: curriculum content (day topics, instructor notes, the concepts library) is authored in a separate Obsidian vault and synced into `prisma/seed-data.ts` / `prisma/concepts-data.ts`, then applied via `npx prisma db seed` — the seed script reconciles rather than only appending, so it's safe to re-run after edits.
+- **File storage**: Vercel Blob in production, local disk fallback for offline dev — see [src/lib/storage.ts](src/lib/storage.ts).
+- **Auth**: a single shared-password gate via Edge middleware (no user accounts) — see [src/middleware.ts](src/middleware.ts).
