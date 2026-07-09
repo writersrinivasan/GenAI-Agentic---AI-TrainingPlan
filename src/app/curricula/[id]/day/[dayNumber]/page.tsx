@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
+import { blobEnabled } from "@/lib/storage";
 import {
   addAssignment,
   addLab,
@@ -199,7 +200,7 @@ export default async function DayPlannerPage({
                   <button className="rounded-full border border-blue text-blue px-3 py-1.5 text-sm hover:bg-blue-soft transition-colors">Add</button>
                 </form>
                 <div className="mt-2">
-                  <AttachmentSection entityType="TOPIC" entityId={topic.id} curriculumId={curriculumId} dayNumber={dayNumber} attachments={[]} title="" />
+                  <AttachmentSection entityType="TOPIC" entityId={topic.id} curriculumId={curriculumId} dayNumber={dayNumber} attachments={[]} title="" blobEnabled={blobEnabled} />
                 </div>
               </details>
             </div>
@@ -279,7 +280,7 @@ export default async function DayPlannerPage({
                 <details className="mt-2 text-sm">
                   <summary className="cursor-pointer text-ink-soft hover:text-amber">+ Attach starter/solution file</summary>
                   <div className="mt-2">
-                    <AttachmentSection entityType="LAB" entityId={lab.id} curriculumId={curriculumId} dayNumber={dayNumber} attachments={[]} title="" />
+                    <AttachmentSection entityType="LAB" entityId={lab.id} curriculumId={curriculumId} dayNumber={dayNumber} attachments={[]} title="" blobEnabled={blobEnabled} />
                   </div>
                 </details>
               </div>
@@ -379,6 +380,7 @@ export default async function DayPlannerPage({
             dayNumber={dayNumber}
             attachments={dayAttachments}
             title="Day-level Materials (slide deck, handouts)"
+            blobEnabled={blobEnabled}
           />
         </div>
       </div>

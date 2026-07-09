@@ -10,6 +10,7 @@ const UPLOAD_ROOT = path.join(process.cwd(), "storage", "uploads");
 // offline/local dev when no token is set. `storedPath` is either a full blob
 // URL or a local-disk-relative path — readUpload/deleteUpload branch on that.
 const useBlob = !!process.env.BLOB_READ_WRITE_TOKEN;
+export const blobEnabled = useBlob;
 
 export async function saveUpload(file: File): Promise<{ storedPath: string; size: number }> {
   const buffer = Buffer.from(await file.arrayBuffer());
@@ -18,6 +19,12 @@ export async function saveUpload(file: File): Promise<{ storedPath: string; size
     const ext = path.extname(file.name);
     const blob = await put(`uploads/${randomUUID()}${ext}`, buffer, { access: "public" });
     return { storedPath: blob.url, size: buffer.length };
+  }
+
+  if (process.env.VERCEL) {
+    throw new Error(
+      "No Blob store connected (BLOB_READ_WRITE_TOKEN is unset) — Vercel's filesystem is read-only, so uploads can't fall back to local disk here. Connect a Blob store in the project's Storage tab."
+    );
   }
 
   await mkdir(UPLOAD_ROOT, { recursive: true });

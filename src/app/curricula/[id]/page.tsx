@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
+import { blobEnabled } from "@/lib/storage";
 import { addDay, deleteCurriculum, deleteDay, updateCurriculumNotes } from "@/app/actions";
 import { AttachmentSection } from "@/components/AttachmentSection";
 import { Badge } from "@/components/Badge";
@@ -160,6 +161,7 @@ export default async function CurriculumPage({ params }: { params: Promise<{ id:
         curriculumId={curriculum.id}
         attachments={attachments}
         title="Overall Materials (full syllabus PDF/PPT, contracts, etc.)"
+        blobEnabled={blobEnabled}
       />
     </div>
   );

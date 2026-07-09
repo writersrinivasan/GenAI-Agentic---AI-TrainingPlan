@@ -293,6 +293,36 @@ export async function uploadAttachment(formData: FormData) {
   revalidatePath(dayNumber ? `/curricula/${curriculumId}/day/${dayNumber}` : `/curricula/${curriculumId}`);
 }
 
+// Called from the client after a direct-to-Blob upload (see AttachmentSection)
+// completes — just records the resulting URL, no file bytes pass through here.
+export async function recordAttachment(input: {
+  entityType: string;
+  entityId: string;
+  curriculumId: string;
+  dayNumber?: number;
+  filename: string;
+  url: string;
+  mimeType: string | null;
+  size: number;
+  description: string;
+}) {
+  await db.attachment.create({
+    data: {
+      entityType: input.entityType,
+      entityId: input.entityId,
+      filename: input.filename,
+      storedPath: input.url,
+      mimeType: input.mimeType,
+      size: input.size,
+      description: input.description,
+    },
+  });
+
+  revalidatePath(
+    input.dayNumber !== undefined ? `/curricula/${input.curriculumId}/day/${input.dayNumber}` : `/curricula/${input.curriculumId}`
+  );
+}
+
 export async function deleteAttachment(formData: FormData) {
   const id = String(formData.get("id"));
   const curriculumId = String(formData.get("curriculumId"));

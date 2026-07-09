@@ -1,5 +1,9 @@
+"use client";
+
+import { useRef, useState, useTransition } from "react";
+import { upload } from "@vercel/blob/client";
 import type { Attachment } from "@/generated/prisma/client";
-import { uploadAttachment, deleteAttachment } from "@/app/actions";
+import { uploadAttachment, deleteAttachment, recordAttachment } from "@/app/actions";
 
 function fmtSize(bytes: number | null) {
   if (!bytes) return "";
@@ -15,6 +19,7 @@ export function AttachmentSection({
   dayNumber,
   attachments,
   title = "Files & Materials",
+  blobEnabled,
 }: {
   entityType: string;
   entityId: string;
@@ -22,7 +27,42 @@ export function AttachmentSection({
   dayNumber?: number;
   attachments: Attachment[];
   title?: string;
+  blobEnabled: boolean;
 }) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+
+  function handleDirectUpload(formData: FormData) {
+    setError(null);
+    startTransition(async () => {
+      const file = formData.get("file") as File | null;
+      const description = String(formData.get("description") ?? "");
+      if (!file || file.size === 0) return;
+
+      try {
+        const blob = await upload(`uploads/${crypto.randomUUID()}-${file.name}`, file, {
+          access: "public",
+          handleUploadUrl: "/api/blob-upload",
+        });
+        await recordAttachment({
+          entityType,
+          entityId,
+          curriculumId,
+          dayNumber,
+          filename: file.name,
+          url: blob.url,
+          mimeType: file.type || null,
+          size: file.size,
+          description,
+        });
+        formRef.current?.reset();
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Upload failed");
+      }
+    });
+  }
+
   return (
     <section>
       {title && <h2 className="font-medium mb-3 text-ink">{title}</h2>}
@@ -47,14 +87,32 @@ export function AttachmentSection({
           ))}
         </ul>
       )}
-      <form action={uploadAttachment} className="flex flex-wrap items-end gap-2 border-2 border-dashed border-line rounded-lg p-3 bg-cream-soft/50">
-        <input type="hidden" name="entityType" value={entityType} />
-        <input type="hidden" name="entityId" value={entityId} />
-        <input type="hidden" name="curriculumId" value={curriculumId} />
-        {dayNumber !== undefined && <input type="hidden" name="dayNumber" value={dayNumber} />}
+      <form
+        ref={formRef}
+        action={blobEnabled ? handleDirectUpload : uploadAttachment}
+        className="flex flex-wrap items-end gap-2 border-2 border-dashed border-line rounded-lg p-3 bg-cream-soft/50"
+      >
+        {!blobEnabled && (
+          <>
+            <input type="hidden" name="entityType" value={entityType} />
+            <input type="hidden" name="entityId" value={entityId} />
+            <input type="hidden" name="curriculumId" value={curriculumId} />
+            {dayNumber !== undefined && <input type="hidden" name="dayNumber" value={dayNumber} />}
+          </>
+        )}
         <input type="file" name="file" required className="text-sm" />
-        <input name="description" placeholder="Short description (optional)" className="border border-line rounded px-2 py-1 text-sm w-56 bg-white focus:outline-none focus:ring-2 focus:ring-primary" />
-        <button className="rounded-full bg-primary text-primary-foreground px-3 py-1.5 text-sm hover:bg-primary-hover transition-colors">Upload</button>
+        <input
+          name="description"
+          placeholder="Short description (optional)"
+          className="border border-line rounded px-2 py-1 text-sm w-56 bg-white focus:outline-none focus:ring-2 focus:ring-primary"
+        />
+        <button
+          disabled={pending}
+          className="rounded-full bg-primary text-primary-foreground px-3 py-1.5 text-sm hover:bg-primary-hover transition-colors disabled:opacity-60"
+        >
+          {pending ? "Uploading…" : "Upload"}
+        </button>
+        {error && <span className="text-xs text-rose w-full">{error}</span>}
       </form>
     </section>
   );
