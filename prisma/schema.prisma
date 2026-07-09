@@ -44,27 +44,32 @@ model Curriculum {
 }
 
 model Day {
-  id           String       @id @default(cuid())
-  curriculumId String
-  curriculum   Curriculum   @relation(fields: [curriculumId], references: [id], onDelete: Cascade)
-  dayNumber    Int
-  title        String
-  objective    String?
-  topics       Topic[]
-  labs         Lab[]
-  assignments  Assignment[]
-  quiz         Quiz?
+  id              String       @id @default(cuid())
+  curriculumId    String
+  curriculum      Curriculum   @relation(fields: [curriculumId], references: [id], onDelete: Cascade)
+  dayNumber       Int
+  title           String
+  objective       String?
+  // Instructor-only prep notes: sequencing rationale, likely learner
+  // misconceptions, scaffolding suggestions. Markdown. Never learner-facing.
+  instructorNotes String?
+  topics          Topic[]
+  labs            Lab[]
+  assignments     Assignment[]
+  quiz            Quiz?
 
   @@unique([curriculumId, dayNumber])
 }
 
 model Topic {
-  id         String     @id @default(cuid())
-  dayId      String
-  day        Day        @relation(fields: [dayId], references: [id], onDelete: Cascade)
-  order      Int
-  title      String
-  subtopics  Subtopic[]
+  id          String     @id @default(cuid())
+  dayId       String
+  day         Day        @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  order       Int
+  title       String
+  // Optional slug into the Concept reference library for a "deep dive" link.
+  conceptSlug String?
+  subtopics   Subtopic[]
 }
 
 model Subtopic {
@@ -86,6 +91,8 @@ model Lab {
   description String?
   tools       String?
   covered     Boolean @default(false)
+  // Optional slug into the Concept reference library for a "deep dive" link.
+  conceptSlug String?
 }
 
 model Assignment {
@@ -133,4 +140,17 @@ model CodeSnippet {
   createdAt   DateTime @default(now())
 
   @@index([entityType, entityId])
+}
+
+// Cross-cutting reference library (frameworks, architecture patterns,
+// engagement customization guidance) — not owned by any single day, linked
+// to from Topics via conceptSlug.
+model Concept {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  title     String
+  tags      String?
+  body      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }

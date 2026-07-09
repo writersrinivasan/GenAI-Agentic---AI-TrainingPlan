@@ -17,6 +17,7 @@ import { PrintButton } from "@/components/PrintButton";
 import { AttachmentSection } from "@/components/AttachmentSection";
 import { CodeSnippetSection } from "@/components/CodeSnippetSection";
 import { Badge } from "@/components/Badge";
+import { Markdown } from "@/components/Markdown";
 
 export default async function DayPlannerPage({
   params,
@@ -69,6 +70,16 @@ export default async function DayPlannerPage({
   const coveredSubtopics = day.topics.reduce((n, t) => n + t.subtopics.filter((s) => s.covered).length, 0);
   const progressPct = totalSubtopics > 0 ? Math.round((coveredSubtopics / totalSubtopics) * 100) : 0;
 
+  const conceptSlugs = [
+    ...new Set(
+      [...day.topics.map((t) => t.conceptSlug), ...day.labs.map((l) => l.conceptSlug)].filter((s): s is string => !!s)
+    ),
+  ];
+  const concepts = conceptSlugs.length
+    ? await db.concept.findMany({ where: { slug: { in: conceptSlugs } } })
+    : [];
+  const conceptTitleBySlug = new Map(concepts.map((c) => [c.slug, c.title]));
+
   return (
     <div className="space-y-8">
       <div className="flex items-start justify-between print:hidden">
@@ -105,6 +116,17 @@ export default async function DayPlannerPage({
         {day.objective && <p className="text-ink-soft mt-1">{day.objective}</p>}
       </div>
 
+      {day.instructorNotes && (
+        <details className="print:hidden border-2 border-dashed border-line rounded-lg bg-cream-soft/60">
+          <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-ink-soft hover:text-ink flex items-center gap-2">
+            🎓 Instructor Notes <span className="text-xs font-normal px-2 py-0.5 rounded-full bg-white border border-line">prep only, not learner-facing</span>
+          </summary>
+          <div className="px-4 pb-4">
+            <Markdown content={day.instructorNotes} />
+          </div>
+        </details>
+      )}
+
       {/* Topics & Subtopics */}
       <section>
         <h2 className="font-semibold mb-3 text-blue flex items-center gap-2">
@@ -122,6 +144,14 @@ export default async function DayPlannerPage({
                   <button className="text-ink-soft hover:text-rose text-xs">Remove topic</button>
                 </form>
               </div>
+              {topic.conceptSlug && conceptTitleBySlug.has(topic.conceptSlug) && (
+                <Link
+                  href={`/concepts/${topic.conceptSlug}`}
+                  className="inline-flex items-center gap-1 text-xs text-violet hover:underline mb-2"
+                >
+                  📖 Deep dive: {conceptTitleBySlug.get(topic.conceptSlug)} →
+                </Link>
+              )}
               <ul className="space-y-2 text-sm">
                 {topic.subtopics.map((sub) => (
                   <li key={sub.id} className="flex items-start justify-between gap-3">
@@ -218,6 +248,15 @@ export default async function DayPlannerPage({
                   <button className="text-line hover:text-rose text-xs">✕</button>
                 </form>
               </div>
+
+              {lab.conceptSlug && conceptTitleBySlug.has(lab.conceptSlug) && (
+                <Link
+                  href={`/concepts/${lab.conceptSlug}`}
+                  className="inline-flex items-center gap-1 text-xs text-violet hover:underline mt-1"
+                >
+                  📖 Deep dive: {conceptTitleBySlug.get(lab.conceptSlug)} →
+                </Link>
+              )}
 
               {(labAttachmentsByLab.get(lab.id)?.length ?? 0) > 0 && (
                 <ul className="mt-2 text-xs space-y-1">

@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { addDay, deleteCurriculum, deleteDay, updateCurriculumNotes } from "@/app/actions";
 import { AttachmentSection } from "@/components/AttachmentSection";
 import { Badge } from "@/components/Badge";
+import { Markdown } from "@/components/Markdown";
 
 function fmtDate(d: Date | null) {
   if (!d) return "—";
@@ -129,18 +130,28 @@ export default async function CurriculumPage({ params }: { params: Promise<{ id:
       </section>
 
       <section>
-        <h2 className="font-medium mb-3 text-ink">Notes</h2>
-        <form action={updateCurriculumNotes} className="flex flex-col gap-2">
-          <input type="hidden" name="id" value={curriculum.id} />
-          <textarea
-            name="notes"
-            defaultValue={curriculum.notes ?? ""}
-            rows={4}
-            placeholder="Free-form notes for this engagement — POC contacts, access constraints, tool substitutions (e.g. Azure OpenAI instead of OpenAI), etc."
-            className="border border-line rounded-lg px-3 py-2 text-sm w-full bg-white focus:outline-none focus:ring-2 focus:ring-primary"
-          />
-          <button className="self-start rounded-full border border-line px-3 py-1.5 text-sm hover:bg-cream-soft transition-colors">Save Notes</button>
-        </form>
+        <h2 className="font-medium mb-3 text-ink">Notes{!isEngagement && curriculum.notes ? " — Design Arc" : ""}</h2>
+        {curriculum.notes && (
+          <div className="border border-line rounded-xl bg-white p-6 shadow-sm mb-3">
+            <Markdown content={curriculum.notes} />
+          </div>
+        )}
+        <details open={!curriculum.notes}>
+          <summary className="cursor-pointer text-sm text-ink-soft hover:text-primary">
+            {curriculum.notes ? "Edit notes" : "+ Add notes"}
+          </summary>
+          <form action={updateCurriculumNotes} className="mt-2 flex flex-col gap-2">
+            <input type="hidden" name="id" value={curriculum.id} />
+            <textarea
+              name="notes"
+              defaultValue={curriculum.notes ?? ""}
+              rows={6}
+              placeholder="Free-form notes (markdown supported) — POC contacts, access constraints, tool substitutions (e.g. Azure OpenAI instead of OpenAI), design rationale, etc."
+              className="border border-line rounded-lg px-3 py-2 text-sm w-full bg-white focus:outline-none focus:ring-2 focus:ring-primary font-mono"
+            />
+            <button className="self-start rounded-full border border-line px-3 py-1.5 text-sm hover:bg-cream-soft transition-colors">Save Notes</button>
+          </form>
+        </details>
       </section>
 
       <AttachmentSection
